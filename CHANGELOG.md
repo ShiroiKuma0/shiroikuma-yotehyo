@@ -4,6 +4,19 @@ This file carries **both** histories. The 白い熊 予定表 fork releases come
 everything below the `# Changelog` heading further down is Fossify Calendar's own changelog,
 kept verbatim.
 
+## 白い熊 予定表 1.12.2+012 — 2026-12-04
+Built on Fossify Calendar 1.12.2.
+
+### Fixes & behavior
+- **A new to-do is untimed by default.** The to-do editor opens a new to-do with "All-day" switched
+  on and the time field hidden, so a to-do belongs to its day until a time is asked for. Switching
+  "All-day" off brings back the time the editor was opened with. Existing to-dos and duplicates of
+  them keep what they had.
+
+### Packaging
+- Version **1.12.2+012**, version code 250012. Signed release APK
+  `shiroikuma-yotehyo_1.12.2+012_arm64-v8a.apk`.
+
 ## 白い熊 予定表 1.12.2+011 — 2026-11-23
 Built on Fossify Calendar 1.12.2.
 
