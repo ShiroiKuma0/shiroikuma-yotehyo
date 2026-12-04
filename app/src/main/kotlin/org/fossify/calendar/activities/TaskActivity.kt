@@ -468,6 +468,12 @@ class TaskActivity : SimpleActivity() {
         binding.taskTitle.requestFocus()
         binding.taskToolbar.title = getString(R.string.new_task)
 
+        // A new task is untimed until a time is asked for. Set before the switch's listener is
+        // attached, so the keyboard raised for the title stays up.
+        binding.taskAllDay.isChecked = true
+        mIsAllDayTask = true
+        binding.taskTime.beGoneIf(true)
+
         mTask.apply {
             this.startTS = mTaskDateTime.seconds()
             this.endTS = mTaskDateTime.seconds()
