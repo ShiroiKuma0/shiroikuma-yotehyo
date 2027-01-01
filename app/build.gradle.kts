@@ -2,6 +2,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
 import java.io.FileInputStream
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.android)
@@ -22,20 +25,35 @@ fun hasSigningVars(): Boolean {
             && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
 }
 
-// BUILD_NUMBER is stored in gradle.properties as a plain integer, but every place it is
-// *rendered* zero-pads it to three digits: the versionName, and therefore the APK filename
-// and any release tag derived from them. Unpadded counters sort wrongly in a file listing
-// ("+10" lands before "+3"), which buries the newest build in the middle of ~/tmp/ and of
-// the phone's file manager. Three digits fixes the order up to +999 — which the versionCode
-// multiplier below already caps the counter at anyway. The versionCode itself keeps the
-// plain integer; the padding is text only.
+// The fork version: "<upstream VERSION_NAME>+<pin>+<NNN>".
+// - The pin names the upstream commit `custom` is rebased on (the merge base with the mirror branch
+//   `main`): "<committer date>.<HH-mm>.g<first 8 of the sha>", in UTC (git-versioning skill).
+// - NNN is BUILD_NUMBER, zero-padded to three digits in the NAME only, so APK files, tags and release
+//   titles sort in build order. It starts again at +000 on every new base.
+// - The version code is the plain number FORK_VERSION_CODE: one higher with every build, never reset
+//   and computed from nothing. buildFoss raises both in gradle.properties.
+fun gitOut(vararg args: String): String? = try {
+    val process = ProcessBuilder("git", *args).directory(rootDir).redirectErrorStream(true).start()
+    val out = process.inputStream.bufferedReader().readText().trim()
+    if (process.waitFor() == 0 && out.isNotEmpty()) out else null
+} catch (_: Exception) {
+    null
+}
+
+val forkUpstreamPin: String = run {
+    val base = gitOut("merge-base", "HEAD", "main") ?: return@run ""
+    val epoch = gitOut("show", "-s", "--format=%ct", base)?.toLongOrNull() ?: return@run ""
+    val stamp = Instant.ofEpochSecond(epoch).atZone(ZoneOffset.UTC)
+        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd.HH-mm"))
+    "+$stamp.g${base.take(8)}"
+}
 val forkBuildNumber = project.property("BUILD_NUMBER").toString().trim().toInt()
-val forkBuildNumberPadded = forkBuildNumber.toString().padStart(3, '0')
-val forkVersionName = "${project.property("VERSION_NAME")}+$forkBuildNumberPadded"
-val forkVersionCode = project.property("VERSION_CODE").toString().toInt() * 10000 + forkBuildNumber
+val forkVersionName = "${project.property("VERSION_NAME")}$forkUpstreamPin+${"%03d".format(forkBuildNumber)}"
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().trim().toInt()
+val forkArchiveName = "shiroikuma-yotehyo_$forkVersionName"
 
 base {
-    archivesName = "shiroikuma-yotehyo_${forkVersionName}_arm64-v8a"
+    archivesName = forkArchiveName
 }
 
 android {
@@ -164,45 +182,28 @@ detekt {
 }
 
 tasks.register("buildFoss") {
-    description = "Build the signed foss release APK, copy it to ~/tmp, then bump BUILD_NUMBER"
+    description = "Build the signed foss release APK, copy it to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE."
     dependsOn("assembleFossRelease")
     doLast {
-        val apkName = "shiroikuma-yotehyo_${forkVersionName}_arm64-v8a.apk"
         val outputDir = layout.buildDirectory.dir("outputs/apk/foss/release").get().asFile
+        val apk = outputDir.listFiles { _, name -> name.startsWith(forkArchiveName) && name.endsWith(".apk") }
+            ?.singleOrNull() ?: throw GradleException("No single APK of $forkVersionName in $outputDir")
         val targetDir = File(System.getProperty("user.home"), "tmp")
         targetDir.mkdirs()
-        outputDir.listFiles { _, name -> name.endsWith(".apk") }?.firstOrNull()?.let { apk ->
-            val targetFile = File(targetDir, apkName)
-            apk.copyTo(targetFile, overwrite = true)
-            println("[1;36m>>> ~/tmp/$apkName[0m")
+        val targetFile = File(targetDir, "$forkArchiveName.apk")
+        if (targetFile.exists()) throw GradleException("$targetFile exists already; a build never overwrites an older one")
+        apk.copyTo(targetFile)
+        println("\u001b[1;36m>>> ~/tmp/${targetFile.name}\u001b[0m")
+        println("\u001b[1;36m>>> versionCode $forkVersionCode\u001b[0m")
 
-            // Optional convenience prompt for manual terminal runs. Under Claude Code
-            // this read gets EOF and is skipped — Claude asks and runs `adb push` itself.
-            ProcessBuilder("bash", "-c", """
-                echo -e '\033[1;33m>>> CONNECT YOUR PHONE VIA USB AND ENABLE ADB <<<\033[0m'
-                read -p ${'$'}'\033[1;33m>>> Push to phone? (y/n) \033[0m' ans
-                if [[ "${'$'}ans" =~ ^[Yy]${'$'} ]]; then
-                    adb shell mkdir -p /sdcard/tmp
-                    adb push '${targetFile.absolutePath}' '/sdcard/tmp/$apkName'
-                    echo -e '\033[1;32m>>> Pushed to /sdcard/tmp/$apkName\033[0m'
-                else
-                    echo "Skipped adb push."
-                fi
-            """.trimIndent()).inheritIO().start().waitFor()
-        }
-
-        // Auto-increment BUILD_NUMBER so the next build is the next "+N". The property stays
-        // a plain integer on disk — only the rendered forms above are zero-padded.
+        // Raise both numbers for the next build. They are plain integers on disk.
         val propsFile = rootProject.file("gradle.properties")
-        val nextBuildNumber = forkBuildNumber + 1
         propsFile.writeText(
-            propsFile.readText().replace(
-                "BUILD_NUMBER=$forkBuildNumber",
-                "BUILD_NUMBER=$nextBuildNumber"
-            )
+            propsFile.readText()
+                .replace(Regex("(?m)^BUILD_NUMBER=.*$"), "BUILD_NUMBER=${forkBuildNumber + 1}")
+                .replace(Regex("(?m)^FORK_VERSION_CODE=.*$"), "FORK_VERSION_CODE=${forkVersionCode + 1}")
         )
-        val nextPadded = nextBuildNumber.toString().padStart(3, '0')
-        println("[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber (next build: +$nextPadded)[0m")
+        println("\u001b[1;36m>>> Next build: +${"%03d".format(forkBuildNumber + 1)}, versionCode ${forkVersionCode + 1}\u001b[0m")
     }
 }
 
