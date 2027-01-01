@@ -1,6 +1,7 @@
 package org.fossify.calendar.helpers
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.media.AudioManager
 import android.media.RingtoneManager
 import org.fossify.calendar.R
@@ -451,6 +452,9 @@ class Config(context: Context) : BaseConfig(context) {
     var themeRevision: Int
         get() = prefs.getInt(THEME_REVISION, 0)
         set(value) = prefs.edit().putInt(THEME_REVISION, value).apply()
+
+    /** Where the filters of a list keep their order, pins and fold state (views/FilterHead.kt). */
+    val filterPrefs: SharedPreferences get() = prefs
 
     /** The UI page's sections in the order 白い熊 dragged their chips into (keys, comma-separated). */
     var uiSectionOrder: String

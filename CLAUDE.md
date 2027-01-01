@@ -216,6 +216,12 @@ drops custom toast views from a backgrounded app. So the "Saving…" flash on sa
   gets a new role in the same change**, shown on the UI page in the section of its item. Left in XML
   on purpose: the launcher icon grounds, the home-screen widgets' shapes and grid lines (the launcher
   draws them), and the white placeholder fill of vector icons.
+- **The search filters** (+018): `views/FilterHead.kt` (the look, order and pins; a port of 書類管理's
+  `SkFilterHead.kt`), `helpers/SearchFilters.kt` (calendar and kind; kept only while the search is open) and
+  `MainActivity` (`setupSearchFilters`, `updateSearchFilters`). Their keys start with `theme_filter_head.`; the
+  screen, group and chip ids in them are stored, so never rename one. The heights are the commons' `UiSize`,
+  shared with the file dialog. App strings are `filter_head_…`: a string named like one of the commons'
+  (`sk_filter_…`) would replace it in the file dialog.
 - **The UI page** (`activities/ThemeActivity.kt`) is a folding accordion with a draggable chip index
   (`UiSection`, `addSectionIndex`, `addSection`). Section order and fold state are
   `Config.uiSectionOrder` / `uiSectionsOpen`, stored under `theme_ui_…` so they travel in the UI

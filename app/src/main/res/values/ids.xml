@@ -5,4 +5,9 @@
     <!-- Marks a Settings row whose label was already turned into a pill (SettingsActivity.pillRow) -->
     <item name="settings_row_styled" type="id" />
     <item name="row_icon_sizer" type="id" />
+    <!-- What a chip, a pinned chip and a group line of the filters stand for (views/FilterHead.kt) -->
+    <item name="filter_head_tag_chip" type="id" />
+    <item name="filter_head_tag_pin" type="id" />
+    <item name="filter_head_tag_group" type="id" />
+    <item name="search_count" type="id" />
 </resources>

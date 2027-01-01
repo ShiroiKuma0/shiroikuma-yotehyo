@@ -16,12 +16,15 @@ import android.provider.ContactsContract.Data
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.RelativeLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.graphics.drawable.toDrawable
@@ -155,9 +158,20 @@ import org.joda.time.DateTimeZone
 import java.text.SimpleDateFormat
 import java.util.Locale
 import androidx.core.view.doOnLayout
+import androidx.core.view.updateLayoutParams
 import org.fossify.commons.helpers.uiColor
 import org.fossify.commons.helpers.UiRole
 import org.fossify.calendar.extensions.shortcutIconDrawable
+import org.fossify.calendar.helpers.SearchFilters
+import org.fossify.calendar.models.CalendarEntity
+import org.fossify.calendar.views.FilterHead
+import org.fossify.calendar.views.FilterModel
+import org.fossify.commons.extensions.applyFontToTextView
+
+// The key the search filters' order, pins and fold state are stored under: never rename it.
+private const val SEARCH_FILTERS = "search"
+private const val SEARCH_COUNT_SP = 14f
+private const val SEARCH_COUNT_MIN_WIDTH_DP = 600
 
 class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override var isSearchBarEnabled = true
@@ -196,6 +210,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var minFetchedSearchTS = 0L
     private var maxFetchedSearchTS = 0L
     private var searchResultEvents = ArrayList<Event>()
+    private val searchFilters = SearchFilters()
+    private var searchCalendars: List<CalendarEntity> = emptyList()
     private var bottomItemAtRefresh: ListItem? = null
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
@@ -326,6 +342,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         setupQuickFilter()
         setupOverflowLongPress()
+        updateSearchCount()
 
         if (config.caldavSync) {
             updateCalDAVEvents()
@@ -378,6 +395,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         mainMenu.onSearchTextChangedListener = { text ->
             searchQueryChanged(text)
         }
+        mainMenu.onSearchClosedListener = { searchFilters.clear() }
+        setupSearchFilters()
 
         mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
             if (fabExtendedOverlay.isVisible()) {
@@ -565,6 +584,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun setupQuickFilter() {
         eventsHelper.getCalendars(this, false) {
+            searchCalendars = it
             val quickFilterCalendars = config.quickFilterCalendars
             binding.quickCalendarFilter.adapter =
                 QuickFilterCalendarAdapter(this, it, quickFilterCalendars) {
@@ -1692,6 +1712,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         binding.searchPlaceholder.setText(placeholderTextId)
         binding.searchPlaceholder2.beVisibleIf(text.length == 1)
+        if (text.length < 2) {
+            binding.searchFilterHead.beGone()
+            updateSearchCount()
+        }
         if (text.length >= 2) {
             if (binding.searchResultsList.adapter == null) {
                 minFetchedSearchTS = DateTime().minusYears(2).seconds()
@@ -1707,32 +1731,90 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
                     // if we have less than MIN_EVENTS_THRESHOLD events, search again by extending the time span
                     showSearchResultEvents(events, INITIAL_EVENTS)
 
-                    if (events.size < MIN_EVENTS_TRESHOLD) {
-                        minFetchedSearchTS = 0L
-                        maxFetchedSearchTS = MAX_SEARCH_YEAR
-
-                        eventsHelper.getEvents(
-                            fromTS = minFetchedSearchTS,
-                            toTS = maxFetchedSearchTS,
-                            searchQuery = text
-                        ) { events ->
-                            events.forEach { event ->
-                                try {
-                                    if (searchResultEvents.firstOrNull { it.id == event.id && it.startTS == event.startTS } == null) {
-                                        searchResultEvents.add(0, event)
-                                    }
-                                } catch (ignored: ConcurrentModificationException) {
-                                }
-                            }
-
-                            showSearchResultEvents(searchResultEvents, INITIAL_EVENTS)
-                        }
+                    if (events.count(searchFilters::matches) < MIN_EVENTS_TRESHOLD) {
+                        searchAllTime(text)
                     }
                 }
             }
         } else if (text.length == 1) {
             binding.searchPlaceholder.beVisible()
             binding.searchResultsList.beGone()
+        }
+    }
+
+    private fun isAllTimeSearched() = minFetchedSearchTS == 0L && maxFetchedSearchTS == MAX_SEARCH_YEAR
+
+    // Few results in the time searched so far: look through all of it.
+    private fun searchAllTime(text: String) {
+        minFetchedSearchTS = 0L
+        maxFetchedSearchTS = MAX_SEARCH_YEAR
+        eventsHelper.getEvents(
+            fromTS = minFetchedSearchTS,
+            toTS = maxFetchedSearchTS,
+            searchQuery = text
+        ) { events ->
+            if (text == mLatestSearchQuery) {
+                showSearchResultEvents(events, INITIAL_EVENTS)
+            }
+        }
+    }
+
+    // The filters above the results: a share bar, the filters that are on, and the fold-under (views/FilterHead.kt).
+    private fun setupSearchFilters() {
+        binding.searchFilterHead.apply {
+            screen = SEARCH_FILTERS
+            attachScrolling(binding.searchResultsList)
+            listener = object : FilterHead.Listener {
+                override fun onClearAll() = changeSearchFilters { clear() }
+                override fun onState(stateId: String?) = changeSearchFilters { chooseCalendar(stateId) }
+                override fun onChip(group: FilterModel.Group, chip: FilterModel.Chip) = changeSearchFilters { tapKind(chip.id) }
+                override fun onChipOff(group: FilterModel.Group, chip: FilterModel.Chip) = changeSearchFilters { clearKind() }
+            }
+        }
+
+        // The count stands in the search field, before the view buttons.
+        val bar = binding.mainMenu.binding
+        val count = TextView(this).apply {
+            id = R.id.search_count
+            maxLines = 1
+            gravity = Gravity.CENTER_VERTICAL
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, SEARCH_COUNT_SP)
+            beGone()
+        }
+        bar.toolbarContainer.addView(
+            count,
+            RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.MATCH_PARENT).apply {
+                addRule(RelativeLayout.START_OF, bar.topToolbar.id)
+                marginStart = resources.getDimensionPixelSize(org.fossify.commons.R.dimen.small_margin)
+            }
+        )
+        bar.topToolbarSearch.updateLayoutParams<RelativeLayout.LayoutParams> { addRule(RelativeLayout.START_OF, count.id) }
+    }
+
+    private fun changeSearchFilters(change: SearchFilters.() -> Unit) {
+        searchFilters.change()
+        showSearchResultEvents(searchResultEvents, INITIAL_EVENTS)
+        if (!isAllTimeSearched() && searchResultEvents.count(searchFilters::matches) < MIN_EVENTS_TRESHOLD) {
+            searchAllTime(mLatestSearchQuery)
+        }
+    }
+
+    private fun updateSearchFilters(found: List<Event>) {
+        binding.searchFilterHead.apply {
+            beVisibleIf(mLatestSearchQuery.length >= 2)
+            // folded, the field has no room for the count beside the view buttons
+            showsCount = resources.configuration.screenWidthDp < SEARCH_COUNT_MIN_WIDTH_DP
+            setModel(searchFilters.model(this@MainActivity, searchCalendars, found, !isAllTimeSearched()))
+        }
+        updateSearchCount()
+    }
+
+    private fun updateSearchCount() {
+        findViewById<TextView>(R.id.search_count)?.apply {
+            val head = binding.searchFilterHead
+            text = head.countLabel()
+            applyFontToTextView(this)
+            beVisibleIf(head.isVisible() && !head.showsCount)
         }
     }
 
@@ -1750,9 +1832,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         searchResultEvents = filtered.toMutableList() as ArrayList<Event>
         runOnUiThread {
-            binding.searchResultsList.beVisibleIf(filtered.isNotEmpty())
-            binding.searchPlaceholder.beVisibleIf(filtered.isEmpty())
-            val listItems = getEventListItems(filtered)
+            updateSearchFilters(filtered)
+            val shown = filtered.filter(searchFilters::matches)
+            binding.searchResultsList.beVisibleIf(shown.isNotEmpty())
+            binding.searchPlaceholder.beVisibleIf(shown.isEmpty())
+            val listItems = getEventListItems(shown)
             val currAdapter = binding.searchResultsList.adapter
             if (currAdapter == null) {
                 val eventsAdapter =

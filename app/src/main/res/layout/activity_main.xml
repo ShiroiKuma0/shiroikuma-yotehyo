@@ -115,10 +115,17 @@
             android:focusable="true"
             android:visibility="gone">
 
+            <org.fossify.calendar.views.FilterHead
+                android:id="@+id/search_filter_head"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/search_placeholder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_below="@+id/search_filter_head"
                 android:layout_centerHorizontal="true"
                 android:layout_marginTop="@dimen/activity_margin"
                 android:alpha="0.8"
@@ -149,6 +156,7 @@
                 android:id="@+id/search_results_list"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_below="@+id/search_filter_head"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
                 android:scrollbars="vertical"

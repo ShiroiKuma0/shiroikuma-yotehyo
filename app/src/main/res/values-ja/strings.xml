@@ -571,4 +571,42 @@
     <string name="theme_settings_heading">設定画面のセクション見出し</string>
     <string name="theme_settings_value">設定画面の現在の値</string>
     <string name="theme_selected_day_ring">選択した日のまわりの輪</string>
+
+    <!-- Filters above the search results (views/FilterHead.kt) -->
+    <string name="theme_group_filters">絞り込み</string>
+    <string name="theme_filters_note">検索結果の上に出る絞り込みです。高さ、枠、件数、数字の印の設定は、ファイルダイアログの絞り込みにも使われます。</string>
+    <string name="theme_files_filters_note">絞り込みの高さ、枠、件数、数字の印は「絞り込み」のセクションにあります。</string>
+    <string name="theme_filters_base">開閉ボタン、「すべて」、「解除」、有効なものの枠</string>
+    <string name="theme_filters_text">絞り込みの文字</string>
+    <string name="theme_filters_count">表示中の件数</string>
+    <string name="theme_filters_count_total">検索結果全体の件数</string>
+    <string name="theme_filters_badge_ground">開閉ボタンの数字の地</string>
+    <string name="theme_filters_badge_text">開閉ボタンの数字</string>
+    <string name="theme_filters_panel_frame">開いた部分の枠</string>
+    <string name="theme_filters_panel_ground">開いた部分の背景</string>
+    <string name="theme_filters_help">説明の行</string>
+    <string name="theme_filters_drop_mark">運んだ絞り込みを置ける場所の印</string>
+    <string name="theme_filters_kind_event">種類: 予定</string>
+    <string name="theme_filters_kind_task">種類: タスク</string>
+    <string name="theme_reset_filter_order">絞り込みの順番をリセット</string>
+    <string name="theme_reset_filter_order_desc">絞り込みを元の順番に戻し、固定をすべて外します。</string>
+    <string name="theme_reset_filter_order_done">絞り込みを元の順番に戻しました。</string>
+    <string name="filter_head_calendars">カレンダー</string>
+    <string name="filter_head_kind">種類</string>
+    <string name="filter_head_clear_every">すべての絞り込みを解除</string>
+    <string name="filter_head_switch_off">解除: %1$s</string>
+    <string name="filter_head_nothing_on">絞り込みなし</string>
+    <string name="filter_head_help_line">長押ししてドラッグすると、並べ替えたり、上の行に固定したりできます。</string>
+    <string name="filter_head_share_bar">カレンダーごとの割合</string>
+    <string name="filter_head_fold_button">絞り込み</string>
+    <string name="filter_head_fold_help">この行の下に絞り込みを開閉します。閉じるまで開いたままです。数字は有効な絞り込みの数です。</string>
+    <string name="filter_head_all_help">すべてのカレンダーの検索結果を表示します。</string>
+    <string name="filter_head_state_help">「%1$s」の検索結果だけを表示します。もう一度タップすると、すべてに戻ります。</string>
+    <string name="filter_head_chip_help">「%1$s」に当てはまるものだけを表示します。</string>
+    <string name="filter_head_kind_event_help">予定だけを表示します。もう一度タップするとタスクに切り替わります。上の行の ✕ で解除します。</string>
+    <string name="filter_head_kind_task_help">タスクだけを表示します。もう一度タップすると予定に切り替わります。上の行の ✕ で解除します。</string>
+    <string name="filter_head_group_help">「%1$s」の絞り込みです。見出しを長押ししてドラッグすると、行ごと移動します。</string>
+    <string name="filter_head_group_fixed_help">「%1$s」は常に先頭にあります。</string>
+    <string name="filter_head_drag_help">長押ししてドラッグすると、行の中で並べ替えられます。上の行まで運ぶとそこに固定され、下へ戻すと固定が外れます。</string>
+    <string name="filter_head_open_ui_page">UI ページ</string>
 </resources>

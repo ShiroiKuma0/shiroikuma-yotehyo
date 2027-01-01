@@ -641,4 +641,42 @@
     <string name="theme_settings_heading">Section headings of the Settings screen</string>
     <string name="theme_settings_value">Current values on the Settings screen</string>
     <string name="theme_selected_day_ring">Ring round the selected day</string>
+
+    <!-- Filters above the search results (views/FilterHead.kt) -->
+    <string name="theme_group_filters">Filters</string>
+    <string name="theme_filters_note">The filters above the results of a search. The heights, the frame, the count and the badge also hold for the filters of the file dialog.</string>
+    <string name="theme_files_filters_note">The heights of the filters, their frame, the count and the badge are in the section “Filters”.</string>
+    <string name="theme_filters_base">Fold button, “All”, “Clear”, frame of what is on</string>
+    <string name="theme_filters_text">Text of a filter</string>
+    <string name="theme_filters_count">Number shown</string>
+    <string name="theme_filters_count_total">Number of all results</string>
+    <string name="theme_filters_badge_ground">Badge on the fold button</string>
+    <string name="theme_filters_badge_text">Number in the badge</string>
+    <string name="theme_filters_panel_frame">Frame of the unfolded part</string>
+    <string name="theme_filters_panel_ground">Ground of the unfolded part</string>
+    <string name="theme_filters_help">Help line</string>
+    <string name="theme_filters_drop_mark">Mark where a carried filter may be let go</string>
+    <string name="theme_filters_kind_event">Kind: appointment</string>
+    <string name="theme_filters_kind_task">Kind: to-do</string>
+    <string name="theme_reset_filter_order">Reset filter order</string>
+    <string name="theme_reset_filter_order_desc">Puts the filters back in their original order and forgets which ones you pinned.</string>
+    <string name="theme_reset_filter_order_done">The filters are back in their original order.</string>
+    <string name="filter_head_calendars">Calendar</string>
+    <string name="filter_head_kind">Kind</string>
+    <string name="filter_head_clear_every">Switch every filter off</string>
+    <string name="filter_head_switch_off">Switch off: %1$s</string>
+    <string name="filter_head_nothing_on">No filter is on</string>
+    <string name="filter_head_help_line">Hold a filter and drag it: rearrange, or pin it up in the row.</string>
+    <string name="filter_head_share_bar">Shares of the calendars</string>
+    <string name="filter_head_fold_button">Filters</string>
+    <string name="filter_head_fold_help">Opens and folds the filters under this row. They stay open until you fold them. The number counts what is on.</string>
+    <string name="filter_head_all_help">Shows the results from every calendar.</string>
+    <string name="filter_head_state_help">Shows only the results from “%1$s”. Another tap goes back to all.</string>
+    <string name="filter_head_chip_help">Shows only what fits “%1$s”.</string>
+    <string name="filter_head_kind_event_help">Shows only appointments. Another tap changes to to-dos; the ✕ above switches the filter off.</string>
+    <string name="filter_head_kind_task_help">Shows only to-dos. Another tap changes to appointments; the ✕ above switches the filter off.</string>
+    <string name="filter_head_group_help">The filters of “%1$s”. Hold the heading and drag it to move the whole line.</string>
+    <string name="filter_head_group_fixed_help">“%1$s” always stands first.</string>
+    <string name="filter_head_drag_help">Hold and drag: a filter moves within its line, or up into the row, where it stays pinned. Dragged back down from the row, it is unpinned.</string>
+    <string name="filter_head_open_ui_page">UI page</string>
 </resources>

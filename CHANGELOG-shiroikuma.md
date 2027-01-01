@@ -19,6 +19,11 @@ is a plain number that rises by one with every build. Until 2027-01-01 this hist
 
 - The version names the upstream commit the app is built on, and the version code is a plain number.
   The APK name has no `_arm64-v8a` any more: it always was one APK for every processor.
+- **The results of a search can be narrowed**: to one calendar, and to appointments or to-dos. Above the
+  results stand a bar with each calendar's share (a tap chooses it), a row with what is on, and a part that
+  unfolds under it with every filter and its count. Filters are rearranged and pinned by dragging. The
+  number of results stands in the search field; a “+” behind it means that the search has not gone through
+  all years yet. The UI page has the section “Filters”, and “Reset filter order” in Maintenance.
 - **Files are saved, opened and found in the family's own file dialog**, from our Commons: the export
   directory, exports and their import, calendar files (ICS), settings files, fonts, the directory of the
   automatic backups, a new reminder sound. Android's picker never opens: without the access to all

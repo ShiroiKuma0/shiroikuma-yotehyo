@@ -61,6 +61,7 @@ enum class ThemeGroup(@StringRes val labelRes: Int) {
     FONT_PICKER(R.string.theme_sub_font_picker),
     WIDGET_SETUP(R.string.theme_sub_widget_setup),
     SECTION_ICONS(R.string.theme_sub_section_icons),
+    FILTERS(R.string.theme_group_filters),
 }
 
 enum class ThemeSlot(
@@ -199,6 +200,20 @@ enum class ThemeSlot(
     FILTER_CHIP_TEXT_OFF("theme_filter_chip_text_off", ThemeGroup.LISTS, R.string.theme_filter_chip_text_off),
     TIME_ZONE_LIST_TEXT("theme_time_zone_list_text", ThemeGroup.LISTS, R.string.theme_time_zone_list_text),
 
+    // The filters above the results of the search (views/FilterHead.kt)
+    FILTER_BASE("theme_filters_base", ThemeGroup.FILTERS, R.string.theme_filters_base, role = UiRole.FILTER_ON),
+    FILTER_TEXT("theme_filters_text", ThemeGroup.FILTERS, R.string.theme_filters_text),
+    FILTER_COUNT("theme_filters_count", ThemeGroup.FILTERS, R.string.theme_filters_count, role = UiRole.FILTER_COUNT),
+    FILTER_COUNT_TOTAL("theme_filters_count_total", ThemeGroup.FILTERS, R.string.theme_filters_count_total),
+    FILTER_BADGE_GROUND("theme_filters_badge_ground", ThemeGroup.FILTERS, R.string.theme_filters_badge_ground, role = UiRole.FILTER_BADGE),
+    FILTER_BADGE_TEXT("theme_filters_badge_text", ThemeGroup.FILTERS, R.string.theme_filters_badge_text),
+    FILTER_PANEL_FRAME("theme_filters_panel_frame", ThemeGroup.FILTERS, R.string.theme_filters_panel_frame),
+    FILTER_PANEL_GROUND("theme_filters_panel_ground", ThemeGroup.FILTERS, R.string.theme_filters_panel_ground),
+    FILTER_HELP("theme_filters_help", ThemeGroup.FILTERS, R.string.theme_filters_help),
+    FILTER_DROP_MARK("theme_filters_drop_mark", ThemeGroup.FILTERS, R.string.theme_filters_drop_mark),
+    FILTER_KIND_EVENT("theme_filters_kind_event", ThemeGroup.FILTERS, R.string.theme_filters_kind_event),
+    FILTER_KIND_TASK("theme_filters_kind_task", ThemeGroup.FILTERS, R.string.theme_filters_kind_task),
+
     // The Export / Import panel
     EXIM_TEXT("theme_exim_text", ThemeGroup.EXIM_PANEL, R.string.theme_exim_text),
     EXIM_CAPTION("theme_exim_caption", ThemeGroup.EXIM_PANEL, R.string.theme_exim_caption),
@@ -218,6 +233,7 @@ enum class ThemeSlot(
 
 private const val NOTE_BLEND = 0.784f
 private const val SCRIM_ALPHA = 0.8f
+private const val FILTER_DIM = 0.55f
 private const val EXIM_DIVIDER_ALPHA = 0.4f
 
 /** The effective color for a slot: the user's override if set, otherwise its inherited default. */
@@ -231,7 +247,8 @@ private fun Context.themeDefault(slot: ThemeSlot): Int = when (slot) {
     // A slot that is a commons role has the role's default (themeColor never comes here for one)
     ThemeSlot.BACKGROUND, ThemeSlot.PRIMARY, ThemeSlot.TEXT,
     ThemeSlot.SEARCH_FILL, ThemeSlot.SEARCH_TEXT, ThemeSlot.SEARCH_HINT, ThemeSlot.SEARCH_ICON, ThemeSlot.SEARCH_BORDER,
-    ThemeSlot.TOOLBAR_ICONS, ThemeSlot.MENU_TEXT, ThemeSlot.SETTINGS_TITLE, ThemeSlot.SWITCH_OFF -> uiDefaultColor(slot.role!!)
+    ThemeSlot.TOOLBAR_ICONS, ThemeSlot.MENU_TEXT, ThemeSlot.SETTINGS_TITLE, ThemeSlot.SWITCH_OFF,
+    ThemeSlot.FILTER_BASE, ThemeSlot.FILTER_COUNT, ThemeSlot.FILTER_BADGE_GROUND -> uiDefaultColor(slot.role!!)
     ThemeSlot.TEXT_SECONDARY -> themeColor(ThemeSlot.TEXT).adjustAlpha(0.6f)
 
 
@@ -310,6 +327,12 @@ private fun Context.themeDefault(slot: ThemeSlot): Int = when (slot) {
     ThemeSlot.CALENDAR_LIST_TITLE, ThemeSlot.CALENDAR_LIST_ICON, ThemeSlot.FILTER_CHIP_TEXT,
     ThemeSlot.TIME_ZONE_LIST_TEXT, ThemeSlot.FONT_OPTION_TEXT -> themeColor(ThemeSlot.TEXT)
     ThemeSlot.FILTER_CHIP_TEXT_OFF -> themeColor(ThemeSlot.FILTER_CHIP_TEXT).adjustAlpha(LOWER_ALPHA)
+    ThemeSlot.FILTER_TEXT -> themeColor(ThemeSlot.TEXT)
+    ThemeSlot.FILTER_COUNT_TOTAL, ThemeSlot.FILTER_HELP -> dimmedColor(themeColor(ThemeSlot.PRIMARY), FILTER_DIM)
+    ThemeSlot.FILTER_BADGE_TEXT, ThemeSlot.FILTER_PANEL_GROUND -> themeColor(ThemeSlot.BACKGROUND)
+    ThemeSlot.FILTER_PANEL_FRAME, ThemeSlot.FILTER_DROP_MARK -> themeColor(ThemeSlot.PRIMARY)
+    ThemeSlot.FILTER_KIND_EVENT -> PALETTE_SKY
+    ThemeSlot.FILTER_KIND_TASK -> PALETTE_DEEP_GREEN
     ThemeSlot.SWATCH_RING, ThemeSlot.WIDGET_SETUP_GROUND -> themeColor(ThemeSlot.BACKGROUND)
     ThemeSlot.SETTINGS_HEADING, ThemeSlot.SETTINGS_VALUE, ThemeSlot.SELECTED_DAY_RING,
     ThemeSlot.SWATCH_RING_EMPTY, ThemeSlot.EXIM_CAPTION, ThemeSlot.EXIM_BOX_FRAME, ThemeSlot.FONT_ADD_TEXT,

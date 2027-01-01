@@ -27,6 +27,7 @@ import org.fossify.calendar.extensions.resetAllThemeColors
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.pillDrawable
 import org.fossify.commons.extensions.rippleDrawable
+import org.fossify.calendar.views.FilterPrefs
 import org.fossify.calendar.views.applyOutlinedSwitch
 import kotlin.math.roundToInt
 import android.content.ClipData
@@ -358,6 +359,13 @@ class ThemeActivity : SimpleActivity() {
             slots(ThemeGroup.SECTION_ICONS)
         }
         section("search", R.string.theme_group_search, CR.drawable.ic_search_vector, ThemeSlot.SECTION_WORDS) { slots(ThemeGroup.SEARCH) }
+        section("filters", R.string.theme_group_filters, CR.drawable.ic_filter_vector, ThemeSlot.SECTION_CONTROLS) {
+            addDescriptionRow(R.string.theme_filters_note)
+            slots(ThemeGroup.FILTERS)
+            UiSize.entries.forEach { size ->
+                addThicknessRow(size.labelRes, uiSize(size), min = 1, max = MAX_UI_SIZE_DP) { setUiSize(size, it) }
+            }
+        }
         section("bars", UiRoleSection.BARS.labelRes, CR.drawable.ic_drag_handle_vector, ThemeSlot.SECTION_FRAME) { addRoleRows(UiRoleSection.BARS) }
         section("cal_views", R.string.theme_sub_views, R.drawable.ic_change_view_vector, ThemeSlot.SECTION_BASE) { addCalendarViewRows() }
         section("cal_boxes", R.string.theme_sub_day_boxes, R.drawable.ic_today_vector, ThemeSlot.SECTION_FRAME) { addDayBoxRows() }
@@ -634,6 +642,13 @@ class ThemeActivity : SimpleActivity() {
             buildRows()
         }
         addActionRow(
+            getString(R.string.theme_reset_filter_order), getString(R.string.theme_reset_filter_order_desc),
+            main = false, opens = false, icon = RowIcon.RESET
+        ) {
+            FilterPrefs(this).resetOrder()
+            toast(R.string.theme_reset_filter_order_done)
+        }
+        addActionRow(
             getString(R.string.theme_reset_all_colours), getString(R.string.theme_reset_all_colours_desc),
             main = false, opens = false, icon = RowIcon.DELETE, destructive = true
         ) {
@@ -841,9 +856,7 @@ class ThemeActivity : SimpleActivity() {
         }
         addDescriptionRow(R.string.tag_list_note)
         addRoleRows(UiRoleSection.FILES)
-        UiSize.entries.forEach { size ->
-            addThicknessRow(size.labelRes, uiSize(size), min = 1, max = MAX_UI_SIZE_DP) { setUiSize(size, it) }
-        }
+        addDescriptionRow(R.string.theme_files_filters_note)
     }
 
     // ---- Colour roles of what the commons draws (helpers/UiRoles.kt) ----
