@@ -78,6 +78,6 @@ cd shiroikuma-yotehyo
 # needs JDK 21 and the patched commons published to mavenLocal (see CLAUDE.md)
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss
 ```
-The signed foss release APK lands in `~/tmp/shiroikuma-yotehyo_<version>+<NNN>_arm64-v8a.apk`
-— the fork build counter is always zero-padded to three digits (`+001`, `+053`) so builds sort
-in order.
+The signed foss release APK lands in `~/tmp/shiroikuma-yotehyo_<version>.apk`.
+The version is upstream's, then the upstream commit the fork is rebased on, then the fork's build
+counter, always three digits (`1.12.2+2026-11-07.16-03.g0a936ec8+013`), so builds sort in order.
