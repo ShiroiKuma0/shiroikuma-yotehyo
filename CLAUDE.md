@@ -37,64 +37,31 @@ These are wired through `gradle.properties` and `app/build.gradle.kts`:
 - `app/build.gradle.kts`: `applicationId = APP_ID`, `namespace = APP_NAMESPACE`
 - App label: `app/src/main/res/values/strings.xml` → `app_launcher_name`
 
-## Versioning scheme
+## Sync, commit, release
 
-We always base our version on upstream and add a fork build increment.
+Sync, commit and release are the global skills **“up”**, **“c”** and **“p”**, with this repository's
+sheet `~/.claude/skills/up/repos/shiroikuma-yotehyo.md` (facts: remotes, build command, what must
+survive a sync, conflict patterns) and the rules `~/.claude/skills/up/RULES.md`. There are no local
+skills. Our changelog is `CHANGELOG-shiroikuma.md`; `CHANGELOG.md` is upstream's and is not touched.
 
-Values live in `gradle.properties`:
-- `VERSION_NAME` — upstream version name (e.g. `1.12.2`).
-- `VERSION_CODE` — upstream version **code** that corresponds to that name (e.g. `25` for 1.12.2).
-- `BUILD_NUMBER` — our fork increment ("+N"), stored as a **plain integer**. Starts at `1` for the
-  first build of a given upstream version.
+## Versioning
 
-`app/build.gradle.kts` computes the installed values:
-- **versionName** = `"<VERSION_NAME>+<BUILD_NUMBER padded to 3 digits>"`  → e.g. `1.12.2+001`
-- **versionCode** = `VERSION_CODE * 10000 + BUILD_NUMBER`  → e.g. `25 * 10000 + 1 = 250001`
+**Upstream tracking: `git`** — `custom` is rebased onto the tip of upstream's `main`. The values live in
+`gradle.properties`, and `app/build.gradle.kts` puts the version together:
 
-This makes the versionCode strictly increase across every rebuild of the same upstream version
-(`250001`, `250002`, …) so in-place updates on the phone always work, and it jumps to the next
-band when upstream changes (the 1.10.3 line was `20xxxx`; 1.12.2, code 25, is `25xxxx`).
-
-### Zero-padding the "+N" (global convention)
-
-**Every rendered form of the counter is zero-padded to three digits** — `+001`, `+014`, `+142`,
-never `+1` or `+14`. That covers the `versionName`, the APK filename, and any release tag derived
-from them (`/publish-version`). The `versionCode` keeps the plain integer: padding is text only,
-and `gradle.properties` stores the plain integer too.
-
-Why: file lists sort lexicographically, and unpadded counters sort **wrongly** — `+10` lands before
-`+3`, burying the newest build in the middle of `~/tmp/`, of the phone's file manager, and of the
-release list. Three digits fixes the order up to `+999`, which the `VERSION_CODE * 10000` multiplier
-already caps the counter at anyway.
-
-This is a global 白い熊 convention (2026-08-01), not a repo-local one — the same padding applies in
-every shiroikuma fork. **Never rename what is already built:** builds `+1` … `+52` and their tags
-keep their unpadded names; the repo adopted the padding at `+053`. For a while the padded names sort
-*before* the older unpadded ones (`+053` < `+9` as text) — that settles as the old builds age out.
-
-The output APK is named `shiroikuma-yotehyo_<VERSION_NAME>+<NNN>_arm64-v8a.apk`
-(e.g. `shiroikuma-yotehyo_1.12.2+001_arm64-v8a.apk`). The `arm64-v8a` label is a naming convention;
-the build produces a single universal APK (no ABI splits), which runs on arm64-v8a.
-
-> The fork is on upstream **1.12.2** (`VERSION_CODE=25`) since 2026-11-22; name and code are
-> consistent there, so `VERSION_CODE` is upstream's value verbatim — do the same on every later release.
-> History: the 1.10.3 line (builds `+1` … `+090`) used `20`, because upstream's `gradle.properties`
-> briefly carried `21` from a `1.11.0` release that was reverted back to `1.10.3`.
-
-### Bump rules
-- **Every build with changes** bumps `BUILD_NUMBER` by 1. The `buildFoss` Gradle task does this
-  automatically after a successful build (it rewrites `gradle.properties`), so the committed
-  `BUILD_NUMBER` is always the *next* build's number.
-- **On a new upstream version** (user will instruct a rebase): set `VERSION_NAME`/`VERSION_CODE` to the
-  new upstream values and reset `BUILD_NUMBER=1`, then build the new `+001`.
+- **versionName** = `<VERSION_NAME>+<pin>+<NNN>`, e.g. `1.12.2+2026-11-07.16-03.g0a936ec8+013`. The pin is
+  the upstream commit the fork sits on (merge base with `main`, UTC); `NNN` is `BUILD_NUMBER`, three
+  digits in the name, a plain integer on disk, `+000` again on every new upstream base.
+- **versionCode** = `FORK_VERSION_CODE`, a plain number, one higher with every build, never reset.
+- `VERSION_NAME` and `VERSION_CODE` are upstream's own keys; the rebase brings them.
+- `BUILD_NUMBER` and `FORK_VERSION_CODE` hold the **next** build's numbers; `buildFoss` raises both.
+- The APK is `shiroikuma-yotehyo_<versionName>.apk`, one universal APK. Builds up to `1.12.2+012` are
+  named `…_arm64-v8a.apk`, and `+1` … `+52` are unpadded; nothing already built is renamed.
 
 ## Building
 
 Toolchain: **JDK 21** (the default `java` on PATH is too old for AGP 9.x), Android SDK at
 `/home/shiroikuma/android-sdk` (configured in the gitignored `local.properties`), Gradle via the wrapper.
-
-The easiest path is the **`build-apk` skill** (`.claude/skills/build-apk/`), which encodes the full
-build-and-push flow. The core command:
 
 ```bash
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss < /dev/null
@@ -102,12 +69,12 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss < /dev/null
 
 `buildFoss` (defined in `app/build.gradle.kts`):
 1. runs `assembleFossRelease`,
-2. copies the signed APK to `~/tmp/shiroikuma-yotehyo_<name>+<NNN>_arm64-v8a.apk`,
-3. auto-increments `BUILD_NUMBER` in `gradle.properties`.
+2. copies the signed APK to `~/tmp/shiroikuma-yotehyo_<versionName>.apk` and refuses to overwrite one,
+3. raises `BUILD_NUMBER` and `FORK_VERSION_CODE` in `gradle.properties`.
 
 Other useful Gradle tasks: `assembleFossRelease`, `assembleFossDebug`, `detekt`, `lintFossDebug`.
 
-**Product flavors:** `core` (F-Droid base), `foss` (fully open — all features unlocked, donate link),
+**Product flavors:** `foss` (fully open — all features unlocked, donate link),
 `gplay` (Google Play). **We build `foss`.** Debug builds get a `.debug` app ID suffix.
 
 ### Signing
@@ -127,22 +94,7 @@ end of the batch.
 - **Only the signed release APK is delivered.** An unsigned or debug build stays in `~/tmp`.
 - Say plainly which file landed and where.
 
-## Committing & pushing — STRICT RULE
-
-**Never commit or push on your own.** Develop and build; the user tests on their phone. Only after the
-user tests and explicitly instructs do you `git commit` and `git push` to the fork (`origin`).
-
-## Rebasing onto a new upstream version
-
-When the user instructs a rebase to a new upstream release:
-1. Sync `main` with upstream and fetch the new tag/commit.
-2. Rebase (or replay) the `custom` branch onto the new upstream point, resolving conflicts. Our changes
-   are intentionally small and isolated (`gradle.properties`, the versioning/`buildFoss`/namespace edits
-   in `app/build.gradle.kts`, the `app_launcher_name` string, plus any feature work).
-3. Update `VERSION_NAME`/`VERSION_CODE` to the new upstream values and reset `BUILD_NUMBER=1`.
-4. Build the new `+001` and continue normal `+N` development from there.
-
-The full procedure, with the conflict patterns met so far, is the **`upstream-new-version` skill**.
+## Notes from the last rebase
 
 **What upstream 1.12.2 changed under the fork** (rebased 2026-11-22, from 1.10.3):
 - The week view's "now" marker is upstream's drawn `views/CurrentTimeIndicatorView` (the `weekly_now`
@@ -153,7 +105,7 @@ The full procedure, with the conflict patterns met so far, is the **`upstream-ne
   and the import moved from `MainActivity` into `helpers/HolidayHelper`, which takes the fork's
   `DEFAULT_HOLIDAYS_COLOR` constant. The dialog is a pure choice list of selection marks; the fork adds
   the `LIST_DIVIDER` line between the chosen countries and the rest.
-- Upstream itself builds against Commons 7.1.3 now, so the `7.1.3-sk1` pin needed no re-cut.
+- Upstream itself builds against Commons 7.1.3 now, so the patched Commons needed no re-cut.
 
 ## Architecture (upstream Fossify Calendar)
 
