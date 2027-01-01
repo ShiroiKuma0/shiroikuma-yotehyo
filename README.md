@@ -10,7 +10,7 @@ A fork of [Fossify Calendar](https://github.com/FossifyOrg/Calendar) with **majo
 
 Installs **side-by-side** with Fossify Calendar (app id `shiroikuma.yotehyo`).
 
-**📥 Latest release: [`1.12.2+012`](https://github.com/ShiroiKuma0/shiroikuma-yotehyo/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-yotehyo/releases)
+**📥 Latest release: [`1.12.2+2026-11-07.16-03.g0a936ec8+018`](https://github.com/ShiroiKuma0/shiroikuma-yotehyo/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-yotehyo/releases)
 
 </div>
 
@@ -22,7 +22,7 @@ Every task row carries a checkbox: one tap ticks it off in place, struck through
 ---
 
 ## 🎨 Granular black/yellow theming — the 白い熊 予定表 UI page
-One consolidated page controls every colour in the app — 86 roles of its own plus those of the shared library, with a cascading foundation (background / accent / text), covering the search bar, top bar, menus, buttons, switches, dialogs, lists, the calendar views, day boxes, today/weekend styling, grid lines, the editors and the widget setup screens. Nothing is pinned in XML: every visible item has a role, each resettable, with “Reset all colours” for the lot. The page is a folding accordion with a draggable chip index — a tap jumps to a section, a long-press reorders them — and every row carries an icon coloured by what it does. Every colour picker has an alpha slider and recent colours; defaults are pure yellow `#FFFF00` on black. Dialogs get a configurable accent border and boxed buttons so they stand out on the black background, and the transient flash messages are drawn in the same colours — black with yellow text and a rounded yellow border — as is the contextual action bar raised by selecting an entry, overflow menus included. Today's day box carries a thick border in **both** the monthly and the weekly view, from one shared colour and thickness, so today is never lost among the event bars.
+One consolidated page controls every colour in the app — 107 roles of its own plus those of the shared library, with a cascading foundation (background / accent / text), covering the search bar, top bar, menus, buttons, switches, dialogs, lists, the calendar views, day boxes, today/weekend styling, grid lines, the editors and the widget setup screens. Nothing is pinned in XML: every visible item has a role, each resettable, with “Reset all colours” for the lot. The page is a folding accordion with a draggable chip index — a tap jumps to a section, a long-press reorders them — and every row carries an icon coloured by what it does. Every colour picker has an alpha slider and recent colours; defaults are pure yellow `#FFFF00` on black. Dialogs get a configurable accent border and boxed buttons so they stand out on the black background, and the transient flash messages are drawn in the same colours — black with yellow text and a rounded yellow border — as is the contextual action bar raised by selecting an entry, overflow menus included. Today's day box carries a thick border in **both** the monthly and the weekly view, from one shared colour and thickness, so today is never lost among the event bars.
 
 ## 📦 Export / Import everything, by category
 The first section of the UI page: pick a persistent export directory (it shows the latest export at a glance), then export or import by category — **all calendars (all events & tasks, as standard ICS)**, general settings, UI & theme (imported fonts ride along), widgets, and calendar categories with their styling. Round-pill panel buttons, chain-closing success dialogs, optional in-place app restart after import. An import onto **another phone** keeps every calendar in view: calendar ids are translated by title, so the shown, quick-filter and default-calendar settings follow the calendars they meant rather than whatever numbers the new phone handed out.
@@ -45,6 +45,12 @@ Every day in the monthly and the weekly view sits in a thin yellow box — in th
 
 ## 📅 Pimlical-style day-box weekly view
 A selectable weekly view built from day boxes: configurable headers (Japanese date format by default, Japanese era or any custom pattern), per-day-type colours and border thicknesses for today and weekends, and seven individually toggleable grid lines, each with its own colour and thickness. Long-press empty space to add an event or task.
+
+## 🔎 A search you can narrow
+Above the results of a search stands a bar with each calendar's share: a tap on a part of it shows that calendar alone. What is on stands beneath as a token with its ✕, and a round button unfolds every filter in place — each calendar with its count, and appointments or to-dos. Filters are rearranged by dragging, and the ones you use most are pinned in the row. The search field itself counts the results.
+
+## 📂 The family's own file and share dialogs
+Saving, opening and choosing a directory happen in one dialog in the app's own look and language, with search and tags, instead of Android's picker. Sharing opens a dialog where every app is a pill you can move, hide and edit.
 
 ## ✍️ Per-element fonts
 Any text element — events, day-box headers, menus, the view switcher — can get its own font family (import your own font files), weight, and size, with a live sample. Calendar categories can carry their own background colour and font, applied throughout the views.

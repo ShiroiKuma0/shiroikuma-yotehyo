@@ -13,7 +13,7 @@ is a plain number that rises by one with every build. Until 2027-01-01 this hist
 
 ---
 
-## Unreleased
+## 1.12.2+2026-11-07.16-03.g0a936ec8+018 — 2027-01-01
 
 ### 白い熊 予定表
 
@@ -34,12 +34,19 @@ is a plain number that rises by one with every build. Until 2027-01-01 this hist
 - **The access to all files is asked for at the start** when it is missing, with “Grant” and “Not now”;
   not when a widget opened the app on a day or an appointment.
 - **UI page → File dialog and Share dialog**, two new sections: the access, the tag list file of the
-  search, the colours of both dialogs and the four measures of the filters. They travel in the export.
+  search and the colours of both dialogs. They travel in the export, as the section “Filters” does.
 - **The app's own language holds on every screen**: the file dialog, the share dialog, About, the FAQ and
   the licences follow it too, not only the phone's language.
 - **The time of a reminder “During the day at…”**, for all-day appointments and to-dos, is set in a dialog
   of ours and no longer on Android's clock.
 - Patched Fossify Commons **7.1.3-sk13** (before: `7.1.3-sk2`).
+- Every new text is in Japanese too.
+- Version code 250018. Signed release APK `shiroikuma-yotehyo_1.12.2+2026-11-07.16-03.g0a936ec8+018.apk`.
+
+### Upstream Fossify Calendar
+
+- Nothing new: this release stands on the same upstream commit as `1.12.2+012`, the release 1.12.2
+  (`0a936ec8`).
 
 ## 1.12.2+012 — 2026-12-04
 Built on Fossify Calendar 1.12.2.
