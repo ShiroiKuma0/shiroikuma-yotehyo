@@ -1,5 +1,14 @@
 package org.fossify.calendar.extensions
 
+import android.content.ActivityNotFoundException
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
+import androidx.annotation.StringRes
+import org.fossify.calendar.R
+import org.fossify.commons.filedialog.ChooseDirectory
+import org.fossify.commons.filedialog.DirectoryRequest
+import org.fossify.commons.filedialog.SkFiles
 import org.fossify.commons.helpers.uiColor
 import org.fossify.commons.helpers.UiRole
 import android.widget.TextView
@@ -103,6 +112,34 @@ fun Activity.showEventRepeatIntervalDialog(curSeconds: Int, callback: (minutes: 
         } else {
             callback(it as Int)
         }
+    }
+}
+
+/**
+ * Asks for a directory from inside a dialog, where no launcher can be registered beforehand, and hands back its path.
+ * [path] is where to begin. The key is new each time: an answer left over from an activity that is gone reaches nobody.
+ */
+fun SimpleActivity.chooseDirectoryPath(@StringRes what: Int, path: String, callback: (String) -> Unit) {
+    var launcher: ActivityResultLauncher<DirectoryRequest>? = null
+    launcher = activityResultRegistry.register("choose_directory_${SystemClock.elapsedRealtimeNanos()}", ChooseDirectory()) { uri ->
+        launcher?.unregister()
+        val directory = SkFiles.directory(uri)
+        if (directory != null) {
+            callback(directory.path)
+        } else if (uri != null) {
+            toast(R.string.files_not_on_device)
+        }
+    }
+    val start = path.takeIf { it.isNotEmpty() }?.let { Uri.fromFile(File(it)) }
+    launchPicker(launcher, DirectoryRequest(what, start))
+}
+
+/** Opens a dialog for a file or a directory; says so where the phone has nothing that could answer. */
+fun <I> Activity.launchPicker(launcher: ActivityResultLauncher<I>, request: I) {
+    try {
+        launcher.launch(request)
+    } catch (_: ActivityNotFoundException) {
+        toast(org.fossify.commons.R.string.system_service_disabled, Toast.LENGTH_LONG)
     }
 }
 

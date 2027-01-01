@@ -1,5 +1,6 @@
 package org.fossify.calendar.activities
 
+import org.fossify.commons.filedialog.FilesAccess
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -273,6 +274,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         maybeRequestExactAlarmPermission()
+
+        // Waits by itself until the permission requests and any other dialog are gone.
+        FilesAccess.askAtStart(this, R.string.files_access_start)
     }
 
     override fun onResume() {

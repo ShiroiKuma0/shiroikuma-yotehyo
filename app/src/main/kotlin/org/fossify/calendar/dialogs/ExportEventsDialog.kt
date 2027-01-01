@@ -1,5 +1,6 @@
 package org.fossify.calendar.dialogs
 
+import org.fossify.calendar.extensions.chooseDirectoryPath
 import androidx.appcompat.app.AlertDialog
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
@@ -7,7 +8,6 @@ import org.fossify.calendar.adapters.FilterCalendarAdapter
 import org.fossify.calendar.databinding.DialogExportEventsBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getAlertDialogBuilder
@@ -58,7 +58,7 @@ class ExportEventsDialog(
             } else {
                 exportEventsFolder.setOnClickListener {
                     activity.hideKeyboard(exportEventsFilename)
-                    FilePickerDialog(activity, realPath, false, showFAB = true) {
+                    activity.chooseDirectoryPath(R.string.files_what_events_export, realPath) {
                         exportEventsFolder.setText(activity.humanizePath(it))
                         realPath = it
                     }

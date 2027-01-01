@@ -1,11 +1,11 @@
 package org.fossify.calendar.dialogs
 
+import org.fossify.calendar.extensions.chooseDirectoryPath
 import androidx.appcompat.app.AlertDialog
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.DialogManageAutomaticBackupsBinding
 import org.fossify.calendar.extensions.config
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.humanizePath
@@ -122,7 +122,7 @@ class ManageAutomaticBackupsDialog(private val activity: SimpleActivity, onSucce
 
     private fun selectBackupFolder() {
         activity.hideKeyboard(binding.backupEventsFilename)
-        FilePickerDialog(activity, backupFolder, pickFile = false, showFAB = true) { path ->
+        activity.chooseDirectoryPath(R.string.files_what_backup_dir, backupFolder) { path ->
             activity.handleSAFDialog(path) { grantedSAF ->
                 if (!grantedSAF) {
                     return@handleSAFDialog

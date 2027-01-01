@@ -19,6 +19,22 @@ is a plain number that rises by one with every build. Until 2027-01-01 this hist
 
 - The version names the upstream commit the app is built on, and the version code is a plain number.
   The APK name has no `_arm64-v8a` any more: it always was one APK for every processor.
+- **Files are saved, opened and found in the family's own file dialog**, from our Commons: the export
+  directory, exports and their import, calendar files (ICS), settings files, fonts, the directory of the
+  automatic backups, a new reminder sound. Android's picker never opens: without the access to all
+  files the dialog asks for it, and “Not now” chooses nothing. An export directory chosen earlier goes
+  on working.
+- **Sharing opens the family's own share dialog**: every app as a pill that can be moved, hidden and
+  edited, and direct targets inside other apps.
+- **The access to all files is asked for at the start** when it is missing, with “Grant” and “Not now”;
+  not when a widget opened the app on a day or an appointment.
+- **UI page → File dialog and Share dialog**, two new sections: the access, the tag list file of the
+  search, the colours of both dialogs and the four measures of the filters. They travel in the export.
+- **The app's own language holds on every screen**: the file dialog, the share dialog, About, the FAQ and
+  the licences follow it too, not only the phone's language.
+- **The time of a reminder “During the day at…”**, for all-day appointments and to-dos, is set in a dialog
+  of ours and no longer on Android's clock.
+- Patched Fossify Commons **7.1.3-sk13** (before: `7.1.3-sk2`).
 
 ## 1.12.2+012 — 2026-12-04
 Built on Fossify Calendar 1.12.2.

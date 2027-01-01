@@ -1,5 +1,6 @@
 package org.fossify.calendar.helpers
 
+import org.fossify.commons.filedialog.SkFiles
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -614,17 +615,19 @@ object SettingsTransfer {
         eximportPrefs(context).getString(KEY_DIR_URI, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
     fun setDirUri(context: Context, uri: Uri) {
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
+        // A real path from the file dialog needs no grant; only a "content:" address does.
+        if (!SkFiles.isPath(uri)) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
         }
         eximportPrefs(context).edit().putString(KEY_DIR_URI, uri.toString()).apply()
     }
 
     fun exportDir(context: Context): DocumentFile? =
-        dirUri(context)?.let { runCatching { DocumentFile.fromTreeUri(context, it) }.getOrNull() }
-            ?.takeIf { it.isDirectory }
+        dirUri(context)?.let { SkFiles.document(context, it) }
 
     /** "shiroikuma-yotehyo_2026-07-25_18-58-23.zip" — the app's English name, then when it was taken. */
     fun exportFileName(): String =
@@ -673,10 +676,10 @@ object SettingsTransfer {
         }
 
         val dir = exportDir(context) ?: return null
-        val file = dir.createFile("application/zip", name) ?: error("cannot create a file in ${dir.name}")
+        val file = SkFiles.createIn(dir, "application/zip", name) ?: error("cannot create a file in ${dir.name}")
         return Target(
             displayPath = displayPathOf(file.uri),
-            open = { context.contentResolver.openOutputStream(file.uri) ?: error("cannot open ${file.uri}") },
+            open = { SkFiles.write(context, file.uri) ?: error("cannot open ${file.uri}") },
             size = { file.length() },
             discard = { runCatching { file.delete() } },
         )
@@ -740,6 +743,7 @@ object SettingsTransfer {
      * so the automation reply names a path 白い熊 can actually open. Falls back to the URI.
      */
     private fun displayPathOf(uri: Uri): String {
+        if (SkFiles.isPath(uri)) return uri.path ?: uri.toString()
         val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return uri.toString()
         val volume = docId.substringBefore(':', "")
         val relative = docId.substringAfter(':', "")

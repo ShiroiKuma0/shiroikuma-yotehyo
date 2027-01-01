@@ -1,5 +1,20 @@
 package org.fossify.calendar.activities
 
+import org.fossify.commons.filedialog.ChooseDirectory
+import org.fossify.commons.filedialog.DirectoryRequest
+import org.fossify.commons.filedialog.FilesAccess
+import org.fossify.commons.filedialog.OpenFile
+import org.fossify.commons.filedialog.OpenRequest
+import org.fossify.commons.filedialog.SaveFile
+import org.fossify.commons.filedialog.SaveRequest
+import org.fossify.commons.filedialog.SkFileKind
+import org.fossify.commons.filedialog.SkFiles
+import org.fossify.commons.helpers.UiSize
+import org.fossify.commons.helpers.uiSize
+import org.fossify.commons.helpers.setUiSize
+import org.fossify.calendar.extensions.launchPicker
+import org.fossify.calendar.helpers.FileKinds
+import java.io.File
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.widget.LinearLayout
@@ -19,13 +34,11 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import org.fossify.calendar.R
 import org.fossify.calendar.databinding.ActivityThemeBinding
@@ -86,7 +99,6 @@ import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.onSeekBarChangeListener
 import org.fossify.commons.extensions.onTextChangeListener
 import org.fossify.commons.extensions.setupDialogStuff
-import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.NavigationIcon
@@ -148,6 +160,9 @@ private const val SECTION_CHEVRON_SP = 22f
 private const val SECTION_ICON_GAP_DP = 12f
 private const val INDEX_ICON_GAP_DP = 5f
 
+// The upper end of the sliders for the measures of the file dialog's filters (UiSize); the largest default is 34.
+private const val MAX_UI_SIZE_DP = 44
+
 // An icon is 1.25 × the text size of the label it stands before, so it follows the font scale.
 private const val ICON_PER_TEXT = 1.25f
 
@@ -190,24 +205,35 @@ class ThemeActivity : SimpleActivity() {
     private var pendingFontSlot: ThemeSlot? = null
     private var pendingFontBinding: ItemThemeTextBinding? = null
 
-    private val fontImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val fontImportLauncher = registerForActivityResult(OpenFile()) { uri ->
         onFontImported(uri)
     }
 
-    // Export/Import (top section): the SAF pickers live here — launchers must be registered before
+    // Export/Import (top section): the launchers of the file dialog live here — launchers must be registered before
     // RESUMED — and feed their results into the currently open panel.
     private var eximDialog: ExportImportDialog? = null
 
-    private val eximDirPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val eximDirPicker = registerForActivityResult(ChooseDirectory()) { uri ->
         eximDialog?.onDirPicked(uri)
     }
 
-    private val eximImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val eximImportPicker = registerForActivityResult(OpenFile()) { uri ->
         eximDialog?.onImportFilePicked(uri)
     }
 
-    private val eximExportCreator = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    private val eximExportCreator = registerForActivityResult(SaveFile()) { uri ->
         eximDialog?.onExportTargetPicked(uri)
+    }
+
+    // The tag list is read by its path whenever something is searched, so only a file with a path will do.
+    private val tagListPicker = registerForActivityResult(OpenFile()) { uri ->
+        val file = SkFiles.directory(uri)
+        if (file != null) {
+            config.tagListPath = file.path
+            buildRows()
+        } else if (uri != null) {
+            toast(R.string.files_not_on_device)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -306,6 +332,10 @@ class ThemeActivity : SimpleActivity() {
             slots(ThemeGroup.EXIM_PANEL)
             addSubsection(R.string.theme_sub_font_picker)
             slots(ThemeGroup.FONT_PICKER)
+        }
+        section("files", UiRoleSection.FILES.labelRes, CR.drawable.ic_folder_open_vector, ThemeSlot.SECTION_BASE) { addFileDialogRows() }
+        section("share", UiRoleSection.SHARE.labelRes, CR.drawable.ic_share_outline_vector, ThemeSlot.SECTION_REACH) {
+            addRoleRows(UiRoleSection.SHARE)
         }
         section("marks", UiRoleSection.MARKS.labelRes, CR.drawable.ic_check_vector, ThemeSlot.SECTION_CONTROLS) { addRoleRows(UiRoleSection.MARKS) }
         // Menus — every action row is an outlined pill; its icon is coloured by what the row does.
@@ -682,11 +712,9 @@ class ThemeActivity : SimpleActivity() {
         addTokenRow()
         showTokenRow(config.automationRequireToken)
 
-        // All-files access: needed so an automation broadcast can write to an arbitrary absolute path
+        // The access to all files: needed so an automation broadcast can write to an arbitrary absolute path
         // (白い熊's archive folder) outside Download/ and Documents/. API 30+ only.
-        if (isRPlus()) {
-            addAllFilesAccessRow()
-        }
+        addAllFilesAccessRow(R.string.all_files_access)
     }
 
     /**
@@ -752,26 +780,13 @@ class ThemeActivity : SimpleActivity() {
             token.take(TOKEN_VISIBLE_CHARS) + "…" + token.takeLast(TOKEN_VISIBLE_CHARS)
         }
 
-    private fun addAllFilesAccessRow() {
-        val granted = Environment.isExternalStorageManager()
+    /** The state of the access to all files; a tap opens Android's page for it. onResume rebuilds this page afterwards. */
+    private fun addAllFilesAccessRow(@StringRes titleRes: Int) {
+        if (!isRPlus()) return
+        val granted = FilesAccess.granted
         val status = getString(if (granted) R.string.all_files_access_granted else R.string.all_files_access_needed)
-        val statusView = addActionRow(
-            getString(R.string.all_files_access), status, main = false, opens = true, icon = RowIcon.DIRECTORY
-        ) {
-            try {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                )
-            } catch (e: Exception) {
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                } catch (e2: Exception) {
-                    showErrorToast(e2)
-                }
-            }
+        val statusView = addActionRow(getString(titleRes), status, main = false, opens = true, icon = RowIcon.DIRECTORY) {
+            if (!FilesAccess.openPage(this)) toast(CR.string.no_app_found)
         }
         if (!granted) {
             statusView?.setTextColor(themeColor(ThemeSlot.STATUS_WARNING))
@@ -794,11 +809,41 @@ class ThemeActivity : SimpleActivity() {
     private fun openExportImport() {
         eximDialog = ExportImportDialog(
             activity = this,
-            launchDirPicker = { eximDirPicker.launch(it) },
-            launchImportPicker = { eximImportPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-            launchExportCreate = { eximExportCreator.launch(it) },
+            launchDirPicker = { launchPicker(eximDirPicker, DirectoryRequest(R.string.files_what_export_dir, it)) },
+            launchImportPicker = {
+                launchPicker(
+                    eximImportPicker, OpenRequest(R.string.files_what_import, FileKinds.EXPORT, SettingsTransfer.dirUri(this))
+                )
+            },
+            launchExportCreate = { launchPicker(eximExportCreator, SaveRequest(R.string.files_what_export, FileKinds.EXPORT, it)) },
             onChainClose = { finish() }
         )
+    }
+
+    // ---- The file dialog of the commons: the access it lives on, the tag list of its search, its colours and
+    // the measures of its filters ----
+
+    private fun addFileDialogRows() {
+        addAllFilesAccessRow(CR.string.sk_files_access)
+        val list = config.tagListPath
+        addActionRow(
+            getString(R.string.tag_list), list.ifEmpty { getString(R.string.tag_list_none) },
+            main = false, opens = true, icon = RowIcon.DIRECTORY
+        ) {
+            val start = list.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }?.let(Uri::fromFile)
+            launchPicker(tagListPicker, OpenRequest(R.string.tag_list, SkFileKind.ORG, start))
+        }
+        if (list.isNotEmpty()) {
+            addActionRow(getString(R.string.tag_list_clear), null, main = false, opens = false, icon = RowIcon.RESET) {
+                config.tagListPath = ""
+                buildRows()
+            }
+        }
+        addDescriptionRow(R.string.tag_list_note)
+        addRoleRows(UiRoleSection.FILES)
+        UiSize.entries.forEach { size ->
+            addThicknessRow(size.labelRes, uiSize(size), min = 1, max = MAX_UI_SIZE_DP) { setUiSize(size, it) }
+        }
     }
 
     // ---- Colour roles of what the commons draws (helpers/UiRoles.kt) ----
@@ -1042,7 +1087,7 @@ class ThemeActivity : SimpleActivity() {
             onAddFont = {
                 pendingFontSlot = slot
                 pendingFontBinding = b
-                fontImportLauncher.launch(arrayOf("*/*"))
+                launchPicker(fontImportLauncher, OpenRequest(R.string.files_what_font, FileKinds.FONT))
             },
             onPick = { fileName ->
                 config.setFontFamily(slot.key, fileName)

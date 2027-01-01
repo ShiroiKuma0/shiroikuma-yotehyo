@@ -1,6 +1,7 @@
 package org.fossify.calendar
 
 import android.content.res.Configuration
+import org.fossify.calendar.extensions.appLanguage
 import org.fossify.calendar.extensions.applyAppLanguage
 import org.fossify.calendar.extensions.hasDummyAlarm
 import org.fossify.calendar.extensions.migrateUseEnglishToAppLanguage
@@ -12,6 +13,7 @@ import org.fossify.calendar.extensions.seedPillDialogButtonsIfNeeded
 import org.fossify.calendar.extensions.seedTodayBoxBorderIfNeeded
 import org.fossify.calendar.jobs.AppStartupWorker
 import org.fossify.commons.FossifyApp
+import org.fossify.commons.helpers.AppLanguage
 
 class App : FossifyApp() {
     override fun onCreate() {
@@ -19,6 +21,8 @@ class App : FossifyApp() {
         // The app's own language, before anything builds a string.
         migrateUseEnglishToAppLanguage()
         applyAppLanguage()
+        // The screens of the commons (file and share dialog, About, FAQ…) ask for it each time they open.
+        AppLanguage.tag = { it.appLanguage }
         // Apply the default black/yellow look once, before any activity themes itself.
         seedBlackYellowThemeIfNeeded()
         // Seed the yellow dialog border + boxed buttons once (separate flag so existing installs get it).

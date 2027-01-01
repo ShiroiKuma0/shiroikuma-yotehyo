@@ -135,7 +135,7 @@ the fork as of `-sk18`; this app has no such Settings row and no `CustomizationA
 - **Source:** the `shiroikuma-commons` fork (`~/git/shiroikuma-commons`, branch `custom`), which strips
   Commons' anti-tamper "fake version" / sideloading checks out entirely **and** carries fork-package
   fixes for spots where Commons hard-codes `org.fossify.*` (documented in that repo's CLAUDE.md).
-- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-sk2"` in
+- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-sk13"` in
   `gradle/libs.versions.toml` (`mavenLocal()` is already a repository in `settings.gradle.kts`).
 - **Commons 7 (+090, 2026-11-22):** `7.1.3-sk1` is every patch of `6.1.6-sk1`–`sk19` replayed onto
   upstream Commons 7.1.3, so the `-skN` labels below name the 6.1.6-line revision that introduced each
@@ -143,6 +143,20 @@ the fork as of `-sk18`; this app has no such Settings row and no `CustomizationA
   became `is_google_play_build` (inverted; false for foss, true for gplay) in the flavours' `bools.xml`
   and in `MainActivity`'s two checks. Later Commons changes are published as `7.1.3-sk2`, ….
 - **`7.1.3-sk2` (+010, 2026-11-23):** the 16 strings Commons lacked in Japanese; a pin bump only.
+- **`7.1.3-sk10` (+014, 2027-01-01):** the family's file dialog and share dialog. **Nothing in this app opens
+  Android's picker or share sheet itself:** use the contracts `SaveFile`, `OpenFile`, `OpenFiles`,
+  `ChooseDirectory` with a kind from `helpers/FileKinds.kt`, launched through `launchPicker`; from inside a
+  dialog `chooseDirectoryPath` (`extensions/Activity.kt`). The answer may be a `file:` address, so write with
+  `SkFiles.write`, create with `SkFiles.createIn` (never `createFile`, which doubles the ending), and take a
+  directory with `SkFiles.document`. `FilesAccess.askAtStart` in `MainActivity` takes an intent without an
+  action for a start by hand, so an intent that opens `MainActivity` on something carries an action
+  (`SplashActivity`).
+- **`7.1.3-sk11` (+015, 2027-01-01):** no way back to Android's picker or share sheet: without the access to
+  all files the file dialog asks for it each time, and "Not now" chooses nothing. A pin bump here.
+- **`7.1.3-sk12` (+016, 2027-01-01):** `AppLanguage.tag`, set once in `App.onCreate`, gives every screen of the
+  Commons the app's own language. `SkFiles.createIn` numbers a taken name, so show `file.name`.
+- **`7.1.3-sk13` (+017, 2027-01-01):** the "During the day at hh:mm" reminder opens `FamilyTimePicker`, not
+  Android's clock. A pin bump here.
 - Because Commons itself no longer nags, this app carries **no** in-app workaround — no `getPackageName`
   spoof, no `SIDELOADING_FALSE`, no `res/raw/keep.xml`.
 
@@ -222,7 +236,7 @@ git checkout <new-commons-tag>     # then re-apply all patches (anti-tamper stri
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :commons:publishToMavenLocal -PVERSION=<ver>-skN
 ```
 
-Then set this app's `commons` pin to the same `<ver>-skN` (currently `7.1.3-sk2`; `-skN` is our patch
+Then set this app's `commons` pin to the same `<ver>-skN` (currently `7.1.3-sk13`; `-skN` is our patch
 revision — see the commons fork's CLAUDE.md). The patched AAR lives only in `~/.m2`, not in the repo.
 
 ## Commit convention — no Claude attribution

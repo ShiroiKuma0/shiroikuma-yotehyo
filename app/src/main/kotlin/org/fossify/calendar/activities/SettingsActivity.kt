@@ -1,12 +1,17 @@
 package org.fossify.calendar.activities
 
-import android.content.ActivityNotFoundException
+import org.fossify.commons.filedialog.OpenFile
+import org.fossify.commons.filedialog.OpenRequest
+import org.fossify.commons.filedialog.SaveFile
+import org.fossify.commons.filedialog.SaveRequest
+import org.fossify.commons.filedialog.SkFiles
+import org.fossify.calendar.extensions.launchPicker
+import org.fossify.calendar.helpers.FileKinds
 import android.content.Intent
 import kotlin.math.roundToInt
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.os.Bundle
-import android.widget.Toast
 import org.fossify.calendar.R
 import org.fossify.calendar.databinding.ActivitySettingsBinding
 import org.fossify.calendar.dialogs.ExportEventsDialog
@@ -79,7 +84,6 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.CustomIntervalPickerDialog
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.dialogs.SelectAlarmSoundDialog
@@ -119,7 +123,6 @@ import org.fossify.commons.helpers.IS_CUSTOMIZING_COLORS
 import org.fossify.commons.helpers.IS_GLOBAL_THEME_ENABLED
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.PERMISSION_READ_CALENDAR
-import org.fossify.commons.helpers.PERMISSION_READ_STORAGE
 import org.fossify.commons.helpers.PERMISSION_WRITE_CALENDAR
 import org.fossify.commons.helpers.PERMISSION_WRITE_STORAGE
 import org.fossify.commons.helpers.PRIMARY_COLOR
@@ -167,15 +170,30 @@ private const val PILL_ROW_PAD_DP = 3
 class SettingsActivity : SimpleActivity() {
     companion object {
         private const val GET_RINGTONE_URI = 1
-        private const val PICK_SETTINGS_IMPORT_SOURCE_INTENT = 2
-        private const val PICK_EVENTS_IMPORT_SOURCE_INTENT = 3
-        private const val PICK_EVENTS_EXPORT_FILE_INTENT = 4
         private const val SELECT_HOME_TIME_ZONE_INTENT = 5
     }
 
     private var mStoredPrimaryColor = 0
 
     private var calendarsToExport = listOf<Long>()
+
+    private val settingsImportPicker = registerForActivityResult(OpenFile()) { uri ->
+        if (uri != null) parseFile(contentResolver.openInputStream(uri))
+    }
+
+    private val eventsImportPicker = registerForActivityResult(OpenFile()) { uri ->
+        if (uri != null) tryImportEventsFromFile(uri)
+    }
+
+    private val eventsExportPicker = registerForActivityResult(SaveFile()) { uri ->
+        if (uri != null) {
+            try {
+                exportEventsTo(calendarsToExport, SkFiles.write(this, uri))
+            } catch (e: Exception) {
+                showErrorToast(e)
+            }
+        }
+    }
 
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
 
@@ -405,17 +423,9 @@ class SettingsActivity : SimpleActivity() {
         if (requestCode == GET_RINGTONE_URI && resultCode == RESULT_OK && resultData != null) {
             val newAlarmSound = storeNewYourAlarmSound(resultData)
             updateReminderSound(newAlarmSound)
-        } else if (requestCode == PICK_SETTINGS_IMPORT_SOURCE_INTENT && resultCode == RESULT_OK && resultData != null && resultData.data != null) {
-            val inputStream = contentResolver.openInputStream(resultData.data!!)
-            parseFile(inputStream)
-        } else if (requestCode == PICK_EVENTS_IMPORT_SOURCE_INTENT && resultCode == RESULT_OK && resultData != null && resultData.data != null) {
-            tryImportEventsFromFile(resultData.data!!)
         } else if (requestCode == SELECT_HOME_TIME_ZONE_INTENT && resultCode == RESULT_OK && resultData?.hasExtra(TIME_ZONE) == true) {
             config.homeTimeZone = (resultData.getSerializableExtra(TIME_ZONE) as MyTimeZone).zoneName
             updateHomeTimeZoneText()
-        } else if (requestCode == PICK_EVENTS_EXPORT_FILE_INTENT && resultCode == RESULT_OK && resultData != null && resultData.data != null) {
-            val outputStream = contentResolver.openOutputStream(resultData.data!!)
-            exportEventsTo(calendarsToExport, outputStream)
         }
     }
 
@@ -1338,33 +1348,7 @@ class SettingsActivity : SimpleActivity() {
 
     private fun setupImportSettings() {
         binding.settingsImportHolder.setOnClickListener {
-            if (isQPlus()) {
-                Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "text/plain"
-
-                    try {
-                        startActivityForResult(this, PICK_SETTINGS_IMPORT_SOURCE_INTENT)
-                    } catch (e: ActivityNotFoundException) {
-                        toast(
-                            org.fossify.commons.R.string.system_service_disabled,
-                            Toast.LENGTH_LONG
-                        )
-                    } catch (e: Exception) {
-                        showErrorToast(e)
-                    }
-                }
-            } else {
-                handlePermission(PERMISSION_READ_STORAGE) {
-                    if (it) {
-                        FilePickerDialog(this) {
-                            ensureBackgroundThread {
-                                parseFile(File(it).inputStream())
-                            }
-                        }
-                    }
-                }
-            }
+            launchPicker(settingsImportPicker, OpenRequest(R.string.files_what_settings_import, FileKinds.SETTINGS))
         }
     }
 
@@ -1461,48 +1445,19 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun tryImportEvents() {
-        if (isQPlus()) {
-            handleNotificationPermission { granted ->
-                if (granted) {
-                    hideKeyboard()
-                    Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "text/calendar"
-
-                        try {
-                            startActivityForResult(this, PICK_EVENTS_IMPORT_SOURCE_INTENT)
-                        } catch (e: ActivityNotFoundException) {
-                            toast(
-                                org.fossify.commons.R.string.system_service_disabled,
-                                Toast.LENGTH_LONG
-                            )
-                        } catch (e: Exception) {
-                            showErrorToast(e)
-                        }
-                    }
-                } else {
-                    PermissionRequiredDialog(
-                        activity = this,
-                        textId = org.fossify.commons.R.string.allow_notifications_reminders,
-                        positiveActionCallback = { openNotificationSettings() }
-                    )
-                }
-            }
-        } else {
-            handlePermission(PERMISSION_READ_STORAGE) {
-                if (it) {
-                    importEvents()
-                }
+        handleNotificationPermission { granted ->
+            if (granted) {
+                hideKeyboard()
+                launchPicker(eventsImportPicker, OpenRequest(R.string.files_what_events_import, FileKinds.CALENDAR))
+            } else {
+                PermissionRequiredDialog(
+                    activity = this,
+                    textId = org.fossify.commons.R.string.allow_notifications_reminders,
+                    positiveActionCallback = { openNotificationSettings() }
+                )
             }
         }
     }
-
-    private fun importEvents() {
-        FilePickerDialog(this) {
-            showImportEventsDialog(it) {}
-        }
-    }
-
 
     private fun tryExportEvents() {
         if (isQPlus()) {
@@ -1514,21 +1469,9 @@ class SettingsActivity : SimpleActivity() {
                 calendarsToExport = calendars
                 hideKeyboard()
 
-                Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    type = "text/calendar"
-                    putExtra(Intent.EXTRA_TITLE, file.name)
-                    addCategory(Intent.CATEGORY_OPENABLE)
-
-                    try {
-                        startActivityForResult(this, PICK_EVENTS_EXPORT_FILE_INTENT)
-                    } catch (e: ActivityNotFoundException) {
-                        toast(
-                            org.fossify.commons.R.string.system_service_disabled,
-                            Toast.LENGTH_LONG
-                        )
-                    } catch (e: Exception) {
-                        showErrorToast(e)
-                    }
+                // the dialog calls back off the main thread
+                runOnUiThread {
+                    launchPicker(eventsExportPicker, SaveRequest(R.string.files_what_events_export, FileKinds.CALENDAR, file.name))
                 }
             }
         } else {

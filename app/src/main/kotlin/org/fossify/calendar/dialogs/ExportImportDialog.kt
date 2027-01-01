@@ -1,5 +1,6 @@
 package org.fossify.calendar.dialogs
 
+import org.fossify.commons.filedialog.SkFiles
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -39,7 +40,7 @@ import org.fossify.commons.extensions.pillDrawable
  * The Export/Import panel opened from the top section of 白い熊 予定表 UI (Kōjiki flow): the persisted
  * export directory box with a "last export" line, one checkbox per category, and an ArcaneChat-style
  * button row — round pills, Cancel alone on the left, Import / Export grouped on the right. The
- * SAF pickers live in ThemeActivity (launchers must be registered before RESUMED) and feed results
+ * file dialogs are launched from ThemeActivity (launchers must be registered before RESUMED) and feed results
  * back through the on*Picked callbacks. Success info dialogs close the whole chain (info dialog →
  * this panel → the UI settings page via [onChainClose]); failures leave the panel open.
  */
@@ -52,7 +53,7 @@ class ExportImportDialog(
 ) {
     private val checks = LinkedHashMap<SettingsTransfer.Category, CheckBox>()
     private var dialog: AlertDialog? = null
-    private var folderValueTv: TextView? = null
+    private var directoryValueTv: TextView? = null
     private var statusTv: TextView? = null
 
     private val accentColor = activity.themeColor(ThemeSlot.EXIM_CAPTION)
@@ -70,7 +71,7 @@ class ExportImportDialog(
         refreshStatus()
     }
 
-    // ---------- Results forwarded from ThemeActivity's SAF launchers ----------
+    // ---------- Results forwarded from ThemeActivity's launchers ----------
 
     fun onDirPicked(uri: Uri?) {
         if (uri == null) return
@@ -114,8 +115,8 @@ class ExportImportDialog(
             setOnClickListener { launchDirPicker(SettingsTransfer.dirUri(activity)) }
         }
         dirBox.addView(text(activity.getString(R.string.eim_dir), 12f, accentColor))
-        folderValueTv = text("", 15f, textColor, bold = true)
-        dirBox.addView(folderValueTv)
+        directoryValueTv = text("", 15f, textColor, bold = true)
+        dirBox.addView(directoryValueTv)
         root.addView(
             dirBox,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -230,14 +231,14 @@ class ExportImportDialog(
     private fun selectedCats(): Set<SettingsTransfer.Category> = checks.filterValues { it.isChecked }.keys
 
     private fun refreshStatus() {
-        folderValueTv?.text = ""
+        directoryValueTv?.text = ""
         ensureBackgroundThread {
             val name = SettingsTransfer.exportDir(activity)?.name
                 ?: SettingsTransfer.dirUri(activity)?.lastPathSegment
             val (status, warn) = SettingsTransfer.lastExportStatus(activity)
             activity.runOnUiThread {
-                folderValueTv?.text = name ?: activity.getString(R.string.eim_dir_unset)
-                folderValueTv?.setTextColor(if (name == null) activity.themeColor(ThemeSlot.STATUS_WARNING) else textColor)
+                directoryValueTv?.text = name ?: activity.getString(R.string.eim_dir_unset)
+                directoryValueTv?.setTextColor(if (name == null) activity.themeColor(ThemeSlot.STATUS_WARNING) else textColor)
                 statusTv?.text = status
                 statusTv?.setTextColor(if (warn) activity.themeColor(ThemeSlot.STATUS_WARNING) else textColor)
                 statusTv?.alpha = if (warn) 1f else 0.8f
@@ -255,19 +256,19 @@ class ExportImportDialog(
         }
         val dir = SettingsTransfer.exportDir(activity)
         if (dir == null) {
-            launchExportCreate(SettingsTransfer.exportFileName()) // no folder set → save-as picker
+            launchExportCreate(SettingsTransfer.exportFileName()) // no directory set → the save dialog
         } else {
-            exportToFolder(dir, cats)
+            exportToDirectory(dir, cats)
         }
     }
 
-    private fun exportToFolder(dir: DocumentFile, cats: Set<SettingsTransfer.Category>) {
+    private fun exportToDirectory(dir: DocumentFile, cats: Set<SettingsTransfer.Category>) {
         ensureBackgroundThread {
             val result = runCatching {
                 val name = SettingsTransfer.exportFileName()
-                val file = dir.createFile("application/zip", name) ?: error("could not create file in folder")
+                val file = SkFiles.createIn(dir, "application/zip", name) ?: error("could not create a file in the directory")
                 runCatching {
-                    activity.contentResolver.openOutputStream(file.uri)?.use { out ->
+                    SkFiles.write(activity, file.uri)?.use { out ->
                         SettingsTransfer.export(activity, cats, out)
                     } ?: error("no output stream")
                 }.onFailure {
@@ -275,7 +276,8 @@ class ExportImportDialog(
                     // it found it, so no truncated ZIP is left to be read as the last export.
                     runCatching { file.delete() }
                 }.getOrThrow()
-                name
+                // a taken name was numbered, so the file says what it is called
+                file.name ?: name
             }
             activity.runOnUiThread {
                 result
@@ -289,7 +291,7 @@ class ExportImportDialog(
         val cats = selectedCats()
         ensureBackgroundThread {
             val result = runCatching {
-                activity.contentResolver.openOutputStream(uri)?.use { out ->
+                SkFiles.write(activity, uri)?.use { out ->
                     SettingsTransfer.export(activity, cats, out)
                 } ?: error("no output stream")
                 uri.lastPathSegment?.substringAfterLast('/') ?: "export"

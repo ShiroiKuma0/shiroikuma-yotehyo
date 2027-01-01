@@ -16,12 +16,15 @@ class SplashActivity : BaseSplashActivity() {
     override fun initActivity() {
         when {
             intent.extras?.containsKey(DAY_CODE) == true -> Intent(this, MainActivity::class.java).apply {
+                // not a start by hand: MainActivity asks for the access to all files only then
+                action = Intent.ACTION_VIEW
                 putExtra(DAY_CODE, intent.getStringExtra(DAY_CODE))
                 putExtra(VIEW_TO_OPEN, intent.getIntExtra(VIEW_TO_OPEN, LAST_VIEW))
                 startActivity(this)
             }
 
             intent.extras?.containsKey(EVENT_ID) == true -> Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
                 putExtra(EVENT_ID, intent.getLongExtra(EVENT_ID, 0L))
                 putExtra(EVENT_OCCURRENCE_TS, intent.getLongExtra(EVENT_OCCURRENCE_TS, 0L))
                 putExtra(IS_TASK, intent.getBooleanExtra(IS_TASK, false))
